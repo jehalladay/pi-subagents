@@ -11,18 +11,21 @@
  * a line that is [<name>] verbatim, and the lines under a header line are the non-blank lines after it up to the next
  * header line. B4 reads forge.toml through resolveTier's parser.
  *
- * PINNED READER SET (list lines of the form * - [B<n>] <title>, by id and title in registration order; B0 holds these
- * list lines equal to the cases registered by a line of the form it(<quote>[B<n>] <title><quote>, () => { at two-space
- * indentation):
- * - [B0] the header's pinned reader set lists, in order, by id and title, exactly the cases registered by a line of the form it(<quote>[B<n>] <title><quote>, () => { at two-space indentation
- * - [B1] exactly one line of forge.toml is [build.commands.build] verbatim, it is the next header line after the [build.commands] header line, and the lines under it are exactly command = "npm run build" and timeout = 900
+ * PINNED READER SET (list lines, each a line of this header that starts with ` * - ` followed by [B<n>] <title>, by id
+ * and title in registration order; B0 holds the [B<n>] <title> texts of these list lines equal, in order, to the
+ * [B<n>] <title> texts of the lines of this file of the form it(<quote>[B<n>] <title><quote>, () => { at two-space
+ * indentation, where, in both forms, n is one or more digits and <title> is one or more characters, and where <quote>
+ * is a double quote or a single quote, the same at both ends, and { is the last character of the line):
+ * - [B0] the header's pinned reader set lists, in order, by id and title, exactly the lines of this file of the form it(<quote>[B<n>] <title><quote>, () => { at two-space indentation, where <quote> is a double quote or a single quote, the same at both ends, n is one or more digits, <title> is one or more characters, and { is the last character of the line
+ * - [B1] exactly one line of forge.toml is [build.commands.build] verbatim, it is the next header line after the first [build.commands] header line (the first header line when no line is [build.commands] verbatim), and the lines under it are exactly command = "npm run build" and timeout = 900
  * - [B2] the lines under the [build.commands] header line are exactly lint = "npm run lint", and no line of forge.toml starts with build followed by optional whitespace and =
  * - [B3] guards: the lines of forge.toml that start with `gate = ` are exactly the one line GATE_LINE (the seven steps in order), the lines under the [build.commands.typing] header line are exactly command = "npm run typecheck && npm run typecheck:test" and timeout = 900, and the lines under the [build.commands.test] header line are exactly command = "npm run test" and timeout = 3600
  * - [B4] resolveTier(ROOT, "build") spells the table chain through package.json scripts.build, and RETRY_ADMITTED_CHAINS holds that one chain and no other
  *
- * Falsifiers: B1 reds when no line or more than one line is [build.commands.build] verbatim, when another header line
- * comes between the [build.commands] header line and it, or when a line under it is changed, added or removed; B2 reds
- * when a line under the [build.commands] header line is changed, added or removed (the bare build key returning there
+ * Falsifiers: B1 reds when no line or more than one line is [build.commands.build] verbatim, when the first
+ * [build.commands.build] header line is not the next header line after the first [build.commands] header line (when no
+ * line is [build.commands] verbatim: not the first header line), or when a line under it is changed, added or removed;
+ * B2 reds when a line under the [build.commands] header line is changed, added or removed (the bare build key returning there
  * included), when no line or more than one line is [build.commands] verbatim, or when a line of forge.toml starts with
  * build followed by optional whitespace and =; B3 reds when a line that starts with `gate = ` differs from GATE_LINE,
  * is added or is removed, when a line under the typing or the test header line is changed, added or removed, or when no
@@ -44,7 +47,9 @@
  * spelling other than [build.commands.build] verbatim (B1) and [ build.commands.build ] after the table (B4) is NOT
  * CLAIMED by this file. A case registered in any other shape than the one B0 reads (through test(), at another
  * indentation such as inside a nested describe, with an async or parameterised body, with a title that lacks a [B<n>]
- * id, or with the title or the body opener on another line) is NOT CLAIMED by this file.
+ * id, with a title in backticks, with anything after the body opener on its line, or with the title or the body opener
+ * on another line) is NOT CLAIMED by this file. Whether a line of the shape B0 reads registers a case is NOT CLAIMED by
+ * this file.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -75,7 +80,7 @@ function tableLines(text: string, name: string): string[] | undefined {
 }
 
 describe("wb-z0ib: the gate's build step is a [build.commands.build] table with timeout 900", () => {
-  it("[B0] the header's pinned reader set lists, in order, by id and title, exactly the cases registered by a line of the form it(<quote>[B<n>] <title><quote>, () => { at two-space indentation", () => {
+  it("[B0] the header's pinned reader set lists, in order, by id and title, exactly the lines of this file of the form it(<quote>[B<n>] <title><quote>, () => { at two-space indentation, where <quote> is a double quote or a single quote, the same at both ends, n is one or more digits, <title> is one or more characters, and { is the last character of the line", () => {
     const source = readFileSync(SELF, "utf8");
     const header = source.slice(0, source.indexOf("*/"));
     const listed = [...header.matchAll(/^ \* - (\[B\d+\] .+)$/gm)].map((match) => match[1]);
@@ -84,7 +89,7 @@ describe("wb-z0ib: the gate's build step is a [build.commands.build] table with 
     expect(listed).toEqual(registered);
   });
 
-  it('[B1] exactly one line of forge.toml is [build.commands.build] verbatim, it is the next header line after the [build.commands] header line, and the lines under it are exactly command = "npm run build" and timeout = 900', () => {
+  it('[B1] exactly one line of forge.toml is [build.commands.build] verbatim, it is the next header line after the first [build.commands] header line (the first header line when no line is [build.commands] verbatim), and the lines under it are exactly command = "npm run build" and timeout = 900', () => {
     expect(toml.match(/^\[build\.commands\.build\]$/gm)).toHaveLength(1);
     expect(tableLines(toml, "build.commands.build")).toEqual(['command = "npm run build"', "timeout = 900"]);
     const headers = toml.split("\n").filter((line) => line.startsWith("["));
