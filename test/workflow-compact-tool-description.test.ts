@@ -15,10 +15,10 @@
  * blank comment line; C0 holds that block line for line to the rows of ROWS:
  * Booted with toolDescriptionMode "compact", the registered SubagentWorkflow description is compactWorkflowToolDescription and at most 4096 bytes of UTF-8; booted with "custom" and a project agent-tool-description.md, with "full", or with the setting absent, it is the full description with, in place of its {{typeList}} placeholder, the agent list the custom Agent description renders for that placeholder (R326-B1, R326-B2).
  * The compact description's Globals list has one bullet for each name the worker's sandbox setup installs (its Object.assign(sandbox, ...) keys and each sandbox.<name> assignment) and no other, and its agent() bullet lists every option of the runtime's AGENT_OPTIONS and no other, its EFFORT_LEVELS in order and, on its opts.resume sentence, every option the runtime's messages exclude from resume, and every opts.<name> it writes is in AGENT_OPTIONS (R326-A1, R326-A2).
- * The compact description's Caps line quotes the runtime's concurrency formula, WORKFLOW_AGENT_CAP, WORKFLOW_ITEM_CAP, WORKFLOW_NESTED_CAP and the registered script parameter's maxLength (R326-C1).
+ * The compact description's Caps line contains max(1, min(16, available CPUs - 2)) and quotes WORKFLOW_AGENT_CAP, WORKFLOW_ITEM_CAP, WORKFLOW_NESTED_CAP and the registered script parameter's maxLength, and the runtime's workflowConcurrency returns 1, 1, 1, 6, 16 and 16 at 1, 2, 3, 8, 18 and 64 CPUs (R326-C1).
  * The compact description holds one example script, under its Example line, and that script runs to completion through runWorkflow with a stub host and two files as args, returning the stub's refutation of each file's finding (R326-E1).
- * Each of the thirteen lines of the full description's single-phase workflow and quality pattern lists is absent from the compact description and present in docs/workflows.md's Orchestration patterns section; the compact description names docs/workflows.md, and the Recipes introduction no longer says the patterns live in exactly one place (R326-P1).
- * README.md's toolDescriptionMode paragraph is exactly the re-trued line, which scopes the setting to the Agent and SubagentWorkflow descriptions and says custom leaves SubagentWorkflow full, and no README line keeps the old Agent-only wording (R326-R1).
+ * Each of the thirteen lines of the full description's single-phase workflow and quality pattern lists is absent from the compact description, which names docs/workflows.md; in docs/workflows.md as marked (gfm) lexes it, exactly one heading token at any depth has the text Orchestration patterns, it is a top-level level-3 heading, and the list items of the top-level lists between it and the next top-level heading include each of the thirteen lines as their raw text, white space at its ends aside; and the page's source with white space collapsed does not hold the words live in exactly one place (R326-P1).
+ * In README.md as marked (gfm) lexes it, exactly one paragraph token at any depth has raw text beginning README_OPENING, it is a top-level paragraph and its raw text, white space at its ends aside, is exactly README_LINE, and the page's source with white space collapsed does not hold the words which Agent tool description the LLM sees (R326-R1).
  *
  * THE CENSUS, C0: registered last, at file scope, outside the describe that holds the eight pinned cases. C0 reads the cases from
  * vitest's collected task tree (task.file.tasks), never from this file's text. It finds itself by task identity as the last
@@ -39,8 +39,9 @@
  *
  * Scope sentences (no residual, no follow-up):
  * What a case asserts is NOT CLAIMED by the census: a case hollowed while it still registers, runs and passes stays green there (the delivery note's mutant battery measures the bodies).
- * The truth of the compact description's other sentences (the opt-in rule, the background, saving and resume wording, the language rules and each bullet's prose) is NOT CLAIMED by this file; each restates a sentence of the full description.
+ * The truth of the compact description's other sentences (the opt-in rule, the background, saving and resume wording, the language rules and each bullet's prose) is NOT CLAIMED by this file.
  * The settings menu's toolDescriptionMode description in src/index.ts and the toolDescriptionMode comment in src/settings.ts are NOT CLAIMED by this file.
+ * What docs/workflows.md and README.md show in a browser or on a hosting site, and a reading of either page other than marked's (gfm) lexer and its source text, are NOT CLAIMED by this file.
  * Header prose outside the claims block is NOT CLAIMED by the census: outside that block C0 reads only the lines that end in a case citation and a period, and the case ids named.
  * A retry option on a case is NOT CLAIMED by this census.
  * The run pin reads only the default test tier's report in the complete gate's census step; a targeted run of this file is NOT CLAIMED for a skip of every registration here.
@@ -50,6 +51,7 @@ import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { Lexer, type Token, type Tokens } from "marked";
 import { afterAll, afterEach, describe, expect, it, type RunnerTask, vi } from "vitest";
 import subagentsExtension from "../src/index.js";
 import {
@@ -103,7 +105,7 @@ const ROWS: readonly CensusRow[] = [
   },
   {
     id: "EAT-R326(2)-caps",
-    sentence: "The compact description's Caps line quotes the runtime's concurrency formula, WORKFLOW_AGENT_CAP, WORKFLOW_ITEM_CAP, WORKFLOW_NESTED_CAP and the registered script parameter's maxLength (R326-C1).",
+    sentence: "The compact description's Caps line contains max(1, min(16, available CPUs - 2)) and quotes WORKFLOW_AGENT_CAP, WORKFLOW_ITEM_CAP, WORKFLOW_NESTED_CAP and the registered script parameter's maxLength, and the runtime's workflowConcurrency returns 1, 1, 1, 6, 16 and 16 at 1, 2, 3, 8, 18 and 64 CPUs (R326-C1).",
     pins: ["R326-C1"],
   },
   {
@@ -113,12 +115,12 @@ const ROWS: readonly CensusRow[] = [
   },
   {
     id: "EAT-R326(2)-patterns",
-    sentence: "Each of the thirteen lines of the full description's single-phase workflow and quality pattern lists is absent from the compact description and present in docs/workflows.md's Orchestration patterns section; the compact description names docs/workflows.md, and the Recipes introduction no longer says the patterns live in exactly one place (R326-P1).",
+    sentence: "Each of the thirteen lines of the full description's single-phase workflow and quality pattern lists is absent from the compact description, which names docs/workflows.md; in docs/workflows.md as marked (gfm) lexes it, exactly one heading token at any depth has the text Orchestration patterns, it is a top-level level-3 heading, and the list items of the top-level lists between it and the next top-level heading include each of the thirteen lines as their raw text, white space at its ends aside; and the page's source with white space collapsed does not hold the words live in exactly one place (R326-P1).",
     pins: ["R326-P1"],
   },
   {
     id: "EAT-R326(3)",
-    sentence: "README.md's toolDescriptionMode paragraph is exactly the re-trued line, which scopes the setting to the Agent and SubagentWorkflow descriptions and says custom leaves SubagentWorkflow full, and no README line keeps the old Agent-only wording (R326-R1).",
+    sentence: "In README.md as marked (gfm) lexes it, exactly one paragraph token at any depth has raw text beginning README_OPENING, it is a top-level paragraph and its raw text, white space at its ends aside, is exactly README_LINE, and the page's source with white space collapsed does not hold the words which Agent tool description the LLM sees (R326-R1).",
     pins: ["R326-R1"],
   },
 ];
@@ -128,7 +130,7 @@ const CITING_SRC = "src/workflow/tool-description.ts";
 const CASE_ID = /\bR326-[A-Z]\d\b/g;
 /** The census-tier run pin, this file's anchor for a skip of every registration here at once; C0 holds its bytes. */
 const RUN_PIN = "test/workflow-compact-tool-description.census.ts";
-const RUN_PIN_SHA256 = "f46169c9798dffc6abc414240066098965c243f8e42456a410998443a189a307";
+const RUN_PIN_SHA256 = "57957f0dfa9b08050b79de48235dcb4b61eb9a9a788823e95c9c48e14a1f935b";
 /** C0's last statement records it here, and the file-end judge holds it. */
 const CENSUS_END: string[] = [];
 
@@ -163,13 +165,29 @@ const README_LINE = "**Tool description** (`toolDescriptionMode`, default `\"ful
 const README_OPENING = "**Tool description** (`toolDescriptionMode`";
 /** The pre-cut wording that scoped the setting to the Agent description only. */
 const AGENT_ONLY = "which Agent tool description the LLM sees";
-/** The docs/workflows.md heading the moved patterns live under. */
-const PATTERNS_HEADING = "### Orchestration patterns";
+/** The text and level of the docs/workflows.md heading token the moved patterns live under. */
+const PATTERNS_HEADING_TEXT = "Orchestration patterns";
+const PATTERNS_HEADING_DEPTH = 3;
 /** The pre-cut Recipes wording that said the patterns live only in the tool description. */
 const ONE_PLACE = "live in exactly one place";
 /** The two lists of the full description whose lines the compact description leaves to docs/workflows.md. */
 const PATTERN_LISTS = ["Common single-phase workflows you can chain across turns:", "Quality patterns — common shapes; pick by task and compose freely:"];
 
+const isList = (token: Token): token is Tokens.List => token.type === "list";
+const isTable = (token: Token): token is Tokens.Table => token.type === "table";
+const isHeading = (token: Token): token is Tokens.Heading => token.type === "heading";
+const isParagraph = (token: Token): token is Tokens.Paragraph => token.type === "paragraph";
+/** Every token of a lexed page, block and inline, list items and table cells included, at any depth. */
+function lexed(tokens: readonly Token[]): Token[] {
+  const found: Token[] = [];
+  for (const token of tokens) {
+    found.push(token);
+    if (isList(token)) for (const item of token.items) found.push(item, ...lexed(item.tokens));
+    else if (isTable(token)) for (const cell of [...token.header, ...token.rows.flat()]) found.push(...lexed(cell.tokens));
+    else if ("tokens" in token && Array.isArray(token.tokens)) found.push(...lexed(token.tokens));
+  }
+  return found;
+}
 /** The lines of a text from the line after `opening` up to the next blank line, or "" when `opening` is not exactly one line. */
 function sectionAfter(text: string, opening: string): readonly string[] {
   const lines = text.split("\n");
@@ -301,14 +319,13 @@ describe("wb-9btr EAT-R326: a compact SubagentWorkflow description under toolDes
     expect([...new Set([...description.matchAll(/opts\.(\w+)/g)].map(m => m[1]))].filter(name => !options.includes(name)), "every opts.<name> written is an accepted option").toEqual([]);
   }, 60_000);
 
-  it("R326-C1 the compact Caps line quotes the concurrency formula, the agent, item and nested caps and the registered script maxLength", async () => {
+  it("R326-C1 the compact Caps line contains the concurrency formula with its floor, the agent, item and nested caps and the registered script maxLength, and the runtime's concurrency reads 1, 1, 1, 6, 16 and 16 at 1, 2, 3, 8, 18 and 64 CPUs", async () => {
     const booted = await boot({ workflowsEnabled: true, toolDescriptionMode: "compact" });
     const caps = booted.workflow.description.split("\n").filter(line => line.startsWith("Caps: "));
     expect(caps.length, "one Caps line").toBe(1);
     const line = caps[0] ?? "";
-    expect(workflowConcurrency(8), "the formula as the runtime applies it, 8 CPUs").toBe(6);
-    expect(workflowConcurrency(64), "the formula as the runtime applies it, 64 CPUs").toBe(16);
-    expect(line).toContain("min(16, available CPUs - 2)");
+    expect([1, 2, 3, 8, 18, 64].map(cpus => workflowConcurrency(cpus)), "the runtime's concurrency at 1, 2, 3, 8, 18 and 64 CPUs").toEqual([1, 1, 1, 6, 16, 16]);
+    expect(line).toContain("max(1, min(16, available CPUs - 2))");
     expect(line).toContain(`capped at ${WORKFLOW_AGENT_CAP} per run`);
     expect(line).toContain(`at most ${WORKFLOW_ITEM_CAP} items per parallel()/pipeline() call`);
     expect(line).toContain(`${WORKFLOW_NESTED_CAP} nested workflow() calls per run`);
@@ -346,7 +363,7 @@ describe("wb-9btr EAT-R326: a compact SubagentWorkflow description under toolDes
     expect(spawned.map(request => `${request.label}${request.schema === undefined ? "" : "+schema"}${request.effort ? `+${request.effort}` : ""}`).sort(), "the example's two agent() shapes, each spawned for both files").toEqual(["refute:0+low", "refute:0+low", "review:a.ts+schema", "review:b.ts+schema"]);
   }, 90_000);
 
-  it("R326-P1 the thirteen pattern lines of the full description are left out of the compact one and kept in docs/workflows.md's Orchestration patterns section", async () => {
+  it("R326-P1 the thirteen pattern lines of the full description are left out of the compact one and are list items between the one level-3 Orchestration patterns heading of docs/workflows.md and the next heading, as marked lexes it, and the page's source holds no 'live in exactly one place'", async () => {
     const patterns = patternLines();
     expect(patterns.map(patternName), "PATTERNS's shape (rule 16): the two lists' items, in order").toEqual([
       "Understand", "Design", "Review", "Research", "Migrate",
@@ -356,19 +373,28 @@ describe("wb-9btr EAT-R326: a compact SubagentWorkflow description under toolDes
     expect(patterns.filter(line => description.includes(line)), "no pattern line stays in the compact description").toEqual([]);
     expect(description, "the compact description names where the patterns are").toContain("docs/workflows.md");
     const docs = readFileSync(join(ROOT, "docs/workflows.md"), "utf8");
-    const docLines = docs.split("\n");
-    const at = docLines.flatMap((line, index) => (line === PATTERNS_HEADING ? [index] : []));
-    expect(at.length, "docs/workflows.md has one Orchestration patterns heading").toBe(1);
-    const next = docLines.findIndex((line, index) => index > (at[0] ?? 0) && line.startsWith("#"));
-    const section = docLines.slice((at[0] ?? 0) + 1, next === -1 ? docLines.length : next);
-    expect(patterns.filter(line => !section.includes(line)), "every pattern line, verbatim, in the Orchestration patterns section").toEqual([]);
-    expect(docs, "the Recipes introduction no longer says the patterns live in exactly one place").not.toContain(ONE_PLACE);
+    const page = new Lexer({ gfm: true }).lex(docs);
+    const headings = lexed(page).filter(isHeading).filter(token => token.text === PATTERNS_HEADING_TEXT);
+    expect(headings.length, "one heading token, at any depth, has the text Orchestration patterns").toBe(1);
+    const heading = headings[0];
+    const at = heading === undefined ? -1 : page.indexOf(heading);
+    expect(at >= 0, "that heading token is a top-level token").toBe(true);
+    expect(heading?.depth, "it is a level-3 heading").toBe(PATTERNS_HEADING_DEPTH);
+    const next = page.findIndex((token, index) => index > at && token.type === "heading");
+    const items = (at < 0 ? [] : page.slice(at + 1, next === -1 ? page.length : next)).filter(isList).flatMap(list => list.items.map(item => item.raw.trim()));
+    expect(patterns.filter(line => !items.includes(line)), "every pattern line is the raw text, white space at its ends aside, of a list item of a top-level list between that heading and the next top-level heading").toEqual([]);
+    expect(docs.replace(/\s+/g, " "), "the page's source, white space collapsed, does not hold 'live in exactly one place'").not.toContain(ONE_PLACE);
   }, 60_000);
 
-  it("R326-R1 README.md's toolDescriptionMode paragraph is the re-trued line, and no README line keeps the Agent-only wording", () => {
-    const readme = readFileSync(join(ROOT, "README.md"), "utf8").split("\n");
-    expect(readme.filter(line => line.startsWith(README_OPENING)), "the paragraph, exactly").toEqual([README_LINE]);
-    expect(readme.filter(line => line.includes(AGENT_ONLY)), "no README line scopes the setting to the Agent description only").toEqual([]);
+  it("R326-R1 README.md's one toolDescriptionMode paragraph, as marked lexes it, is a top-level paragraph whose raw text is the re-trued line, and the page's source holds no 'which Agent tool description the LLM sees'", () => {
+    const readme = readFileSync(join(ROOT, "README.md"), "utf8");
+    const page = new Lexer({ gfm: true }).lex(readme);
+    const opening = lexed(page).filter(isParagraph).filter(token => token.raw.startsWith(README_OPENING));
+    expect(opening.length, "one paragraph token, at any depth, has raw text beginning with the toolDescriptionMode opening").toBe(1);
+    const paragraph = opening[0];
+    expect(paragraph !== undefined && page.includes(paragraph), "that paragraph token is a top-level token").toBe(true);
+    expect(paragraph?.raw.trim(), "its raw text, white space at its ends aside, is the re-trued line").toBe(README_LINE);
+    expect(readme.replace(/\s+/g, " "), "the page's source, white space collapsed, does not hold 'which Agent tool description the LLM sees'").not.toContain(AGENT_ONLY);
   });
 });
 

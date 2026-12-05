@@ -372,7 +372,7 @@ See [`compose.js`](../examples/workflows/compose.js).
 
 ### Orchestration patterns
 
-The full `SubagentWorkflow` description teaches the shapes below on every turn. Under `toolDescriptionMode: "compact"` the model gets a shorter description (the script API, the caps and one example) that leaves them out, so they are kept here as the full description words them. The Review line's "example below" is the full description's own review example.
+The full `SubagentWorkflow` description teaches the shapes below on every turn. Under `toolDescriptionMode: "compact"` the model gets a shorter description (the script API, the caps and one example) that leaves them out, so the thirteen pattern lines of the full description are kept here word for word, without the code snippet under its Adversarial verify line. The Review line's "example below" is the full description's own review example.
 
 Common single-phase workflows you can chain across turns:
 

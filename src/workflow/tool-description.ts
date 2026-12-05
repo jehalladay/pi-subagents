@@ -233,7 +233,7 @@ Globals:
 - node(id, input, options?) calls a host-authorized provider, only with workbench.workflowAgentBackend: "claude".
 - CapabilityError is the class a typed node() refusal throws; its category names the kind.
 
-Caps: concurrent agent() calls are capped at min(16, available CPUs - 2); total agents are capped at 1000 per run; at most 4096 items per parallel()/pipeline() call; 256 nested workflow() calls per run; an inline script up to 524288 characters.
+Caps: concurrent agent() calls are capped at max(1, min(16, available CPUs - 2)); total agents are capped at 1000 per run; at most 4096 items per parallel()/pipeline() call; 256 nested workflow() calls per run; an inline script up to 524288 characters.
 
 Example:
   export const meta = { name: 'review-files', description: 'Review each file, then try to refute each finding' }
