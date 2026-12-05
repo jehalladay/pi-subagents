@@ -97,10 +97,13 @@ export const FURNACE_OBSERVED_ATTEMPTS_MAX = 2_000;
  * can mark refs held for that Run stale beside the Run (docs/workbench/09 "Freshness and ambiguity": a disconnected Furnace
  * stream must not leave a previously running row current). Over refs of one provider, type and scope whose IDs no two Runs
  * share, test/workbench-furnace-observe-reply.test.ts pins (C2P, C2O, C2X) that refs(runId) hands back each ref recorded for
- * that Run once, in first-seen order (a ref recorded again keeps its first slot), never another Run's, as copies, and that
- * past `max` refs across Runs (FURNACE_OBSERVED_ATTEMPTS_MAX by default, the session projection's node cap) the oldest is
- * forgotten first; an Attempt ref two Runs' reads both returned, refs of one ID under two scopes, providers or types, and the
- * Attempt rows another writer refreshes into a Run's viewport (beyond the suite's C2H row) are NOT CLAIMED there. The two
+ * that Run once, never another Run's, as copies, an earlier read's refs before a later read's (C2W; a ref recorded again
+ * after another read keeps the slot its first read gave it, C2O and C2F), and that past `max` refs across Runs
+ * (FURNACE_OBSERVED_ATTEMPTS_MAX by default, the session projection's node cap) it forgets refs (in each capped case, C2P,
+ * C2O, C2X and C2Q, the first-seen ref it forgets is also the lowest ID it holds); the order among the refs of one read,
+ * which ref it forgets first outside those capped cases, an Attempt ref two Runs' reads both returned, refs of one ID under
+ * two scopes, providers or types, and the Attempt rows another writer refreshes into a Run's viewport (beyond the suite's
+ * C2H row) are NOT CLAIMED there. The two
  * caps do not evict in lockstep - the projection admits a row it evicted again last, while a ref recorded again keeps its
  * first slot here - so a ref forgotten here can name a row the projection still holds (residual R-RECORDER-CAP).
  */
@@ -120,7 +123,7 @@ export class FurnaceObservedAttempts {
     }
   }
 
-  /** The Attempt refs held for runId, in first-seen order (copies). */
+  /** The Attempt refs held for runId, an earlier read's before a later read's (copies). */
   refs(runId: string): NativeRef[] {
     return [...this.entries.values()].filter(entry => entry.runId === runId).map(entry => ({ ...entry.ref }));
   }
