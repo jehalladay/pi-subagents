@@ -89,6 +89,7 @@ import {
 import { createRetainedForgeControlExecutor, retainForgeOperation } from "./workbench/forge-control-retention.js";
 import { type ForgeObservedHead, type ForgeOperationObserver, observeForgeGateRun } from "./workbench/forge-operation-observer.js";
 import { executeFurnaceControl } from "./workbench/furnace-control.js";
+import { FurnaceObservedAttempts, furnaceObserveFailure, furnaceObserveRefusal, furnaceObserveReply, furnaceObserveRequestRefusal } from "./workbench/furnace-observe-reply.js";
 import { FurnaceObserver } from "./workbench/furnace-observer.js";
 import { captureInvocationIdentity, type IdentityCaptureInput, identityDigest, verifyInvocationIdentity, WORKFLOW_SCRIPT_SCHEMA_VERSION } from "./workbench/identity.js";
 import { loadWorkbenchNative, workbenchNative } from "./workbench/native-modules.js";
@@ -2499,6 +2500,15 @@ Terse command-style prompts produce shallow, generic work.
   const workflowTasks = new Map<string, WorkflowTask>();
   const projection = new ObservationProjection({ maxEvents: 4_096, maxNodes: 2_000, maxEdges: 4_000, maxQuery: WORKBENCH_PROJECTION_MAX_QUERY });
   /**
+   * wb-752.13: a record, per Run, of Attempt refs answered furnace_observe reads refreshed into the projection above, so a
+   * failed read of a Run can mark refs held for that Run stale beside the Run (docs/09 "Freshness and ambiguity";
+   * test/workbench-furnace-observe-reply.test.ts states the sessions it pins this for and the modes it does not claim, an
+   * Attempt two Runs' reads both returned among them); it holds refs only, never the projection, and at most
+   * FURNACE_OBSERVED_ATTEMPTS_MAX of them across Runs (which ref it forgets first is NOT CLAIMED outside the suite's capped
+   * cases, and a forgotten ref is not marked: residual R-RECORDER-CAP).
+   */
+  const furnaceObservedAttempts = new FurnaceObservedAttempts();
+  /**
    * wb-79k.3 (W13/VC-7): the local-detached observe-wiring of this process. Both launch seams hand it the receipt their launch
    * returned and workflow_detached's inspect hands it the reading it took; it applies that reading to the projection above
    * under host-owned context only, and it is handed values, never a client, so it sends nothing of its own.
@@ -3145,23 +3155,44 @@ Terse command-style prompts produce shallow, generic work.
     pi.registerTool(defineTool({
       name: "furnace_observe",
       label: "Observe external Furnace Run",
-      description: "Read one bounded snapshot of an externally launched native Run and Attempt/log references in this workspace. Requires furnace:inspect. Never controls the Run.",
-      parameters: Type.Object({ runId: Type.String({minLength:1,maxLength:128}) }),
+      description: "Read one bounded snapshot of an externally launched native Run and Attempt/log references in this workspace, answered in the shared tool-reply dialect: the Run's provenance and facts beside a paged, byte-capped view of its Run and Attempt rows (limit, cursor, maxBytes as workflow_observe takes them). Requires furnace:inspect. Never controls the Run.",
+      parameters: Type.Object({
+        runId: Type.String({minLength:1,maxLength:128}),
+        limit: Type.Optional(Type.Integer({ minimum: 1, maximum: OBSERVE_MAX_LIMIT })),
+        cursor: Type.Optional(Type.String({ maxLength: OBSERVE_CURSOR_MAX_BYTES })),
+        maxBytes: Type.Optional(Type.Integer({ minimum: OBSERVE_MIN_MAX_BYTES, maximum: OBSERVE_MAX_MAX_BYTES })),
+      }),
       execute: async (_id, params, signal, _onUpdate, ctx) => {
-        if (!grants(ctx).includes("furnace:inspect")) return textResult("Permission denied: furnace:inspect grant required.");
-        if (typeof params.runId !== "string" || !/^frn-run-[a-zA-Z0-9_-]{1,100}$/.test(params.runId)) return textResult("Invalid native Furnace Run identity.");
+        if (!grants(ctx).includes("furnace:inspect")) return textResult(furnaceObserveRefusal("not-granted", "Permission denied: furnace:inspect grant required."));
+        // The Run identity (its landed grammar, unchanged) and the paging and byte-cap bounds, refused typed before any native read.
+        const refused = furnaceObserveRequestRefusal(params);
+        if (refused !== undefined) return textResult(refused);
         const scope = observerScope(ctx);
+        // wb-752.13: the reply reads the Run's own viewport of the session projection, at the byte budget its builder leaves it.
+        const view = { runId: params.runId, maxBytes: params.maxBytes, read: (maxBytes: number) => observeInvocation(projection, { scope, invocationId: params.runId, maxBytes,
+          ...(params.limit === undefined ? {} : { limit: params.limit }), ...(params.cursor === undefined ? {} : { cursor: params.cursor }) }) };
         const { Furnace } = workbenchNative();
         const client = new Furnace({binary:"furnace",cwd:scope.workspace,timeoutMs:10_000});
-        const observer = new FurnaceObserver(client, { workspaceRoot:scope.workspace,runId:params.runId,scope,
+        // wb-752.13: the reply reads the Run's own viewport, so the Run snapshot carries the Run ID as its trace (traceRun).
+        const observer = new FurnaceObserver(client, { workspaceRoot:scope.workspace,runId:params.runId,scope,traceRun:true,
           limits:{maxPolls:1,intervalMs:1000,maxElapsedMs:30_000,attemptLimit:20,logBytes:512,callTimeoutMs:10_000}, signal });
         try {
           const reading = await observer.snapshot();
           projection.refresh(observer.projectionSnapshot(reading));
-          return textResult(sanitizeWorkbenchJsonText(reading));
+          // The Attempt rows and their native-confirmed Run->Attempt ownership edges (the topology's Run snapshot is the one above).
+          const topology = observer.projectionTopology(reading);
+          furnaceObservedAttempts.record(params.runId, topology.snapshots.slice(1).map(snapshot => snapshot.source));
+          for (const attempt of topology.snapshots.slice(1)) projection.refresh(attempt);
+          for (const relation of topology.relations) projection.relate(relation);
+          return textResult(furnaceObserveReply(view, reading));
         } catch (error) {
           projection.markStale({ scope, ref: {provider:"furnace",type:"run",id:params.runId,scope:scope.workspace} });
-          return textResult(sanitizeWorkbenchText(error instanceof Error ? error.message : String(error)));
+          // wb-752.13 (docs/09 "Freshness and ambiguity"): the Attempt rows earlier answered reads of this Run refreshed are no
+          // more confirmed than the Run, so the refs the recorder hands back for the Run are marked stale too, in the order the
+          // recorder hands them back, under this call's scope (test/workbench-furnace-observe-reply.test.ts states the sessions
+          // it pins this for).
+          for (const ref of furnaceObservedAttempts.refs(params.runId)) projection.markStale({ scope, ref });
+          return textResult(furnaceObserveFailure(view, error));
         }
         finally { observer.close(); }
       },
