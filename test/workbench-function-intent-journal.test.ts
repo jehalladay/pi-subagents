@@ -34,14 +34,15 @@
  * - FJ07: readJournal and classifyJournal each keep the three rows and drop an intent row with a number for a string, an intent row with grants that are not a list, and an agent row that carries an intent
  *   the readers of those rows: readJournal (journal.ts) and classifyJournal (journal-compat.ts) agree, and classifyJournal
  *   names the intent field as invalid for each drop.
- * - FJ08: the header's pinned reader set lists exactly this file's case titles, in order, each verbatim
- *   the binding of this header to the cases, read through the TypeScript AST: every it or test call counts (a call of one of
- *   their members and a curried each call included), whatever its quoting or line breaks, and a call whose title is not a
- *   string literal reds it; a bullet reworded, or a case renamed or added on one side only, reds it.
+ * - FJ08: the header's pinned reader set lists exactly the titles of this file's cases declared through a call of it or test, a call of a member of either other than each, or a curried each call of either, in order, each verbatim
+ *   the binding of this header to those cases, read through the TypeScript AST: a call of it or test, a call of a member of
+ *   either other than each, and a curried each call of either (it.each(table)(title, fn)) are the cases it reads; the first
+ *   line of a bullet reworded, or a case of those forms renamed or added on one side only, reds FJ08, and so does a call of
+ *   those forms whose title is neither a string literal nor a template literal with no substitutions.
  * - FJ09: with the session's task directory path held by a file, the refused launch leaves the workflow task store empty (/agents lists Workflows (0)); with the path free, the launched invocation is listed (Workflows (1))
- *   the src/index.ts runHostedFunction words "no task exists and the host is not started unless it reached the journal" (the
- *   task half): the /agents menu offers one Workflows entry, reading Workflows (0) after the refusal and Workflows (1) once
- *   the same request launched.
+ *   the src/index.ts runHostedFunction words "after a launch refused with the task directory path held by a file, /agents
+ *   lists Workflows (0)": the /agents menu offers one Workflows entry, reading Workflows (0) after the refusal and
+ *   Workflows (1) once the same request launched.
  * - FJ10: with an SDK edge composed (tools Read) and its rights held, the intent row read inside the start carries the final boundary's SDK rights, claude:invoke then claude:tool:Read, the list the start's grant carries
  *   EAT-R041 "Successful persist includes invocation, authority and measured source identity" and the journal.ts
  *   WorkflowJournalIntent words "principal, session, its two grants, then the SDK rights", in a world with an SDK edge: the
@@ -70,7 +71,7 @@
  * after each run (the delivery note records the counts): EAT-R041 "Move persistence after provider call" (FJ01, FJ02); EAT-R042
  * "Write dispatch and settlement as one terminal row" (FJ04, FJ05); the intent write removed (FJ01, FJ02, FJ03, FJ05; this is
  * not EAT-R250 criterion 3, see NOT CLAIMED); a settled row written for a rejected start or a rejected settlement (FJ03, FJ06);
- * the intent clause dropped from either reader (FJ07); the intent check moved after the task store (FJ09); the intent's SDK
+ * the intent clause dropped from either reader (FJ07); a refused launch that leaves its task in the workflow task store (FJ09); the intent's SDK
  * rights written as an empty list (FJ10); each one member check of either reader's isIntent removed, each member made
  * optional, and a list member's string check reduced to a list check (FJ11, FJ12); the node-kind clause of either reader's
  * intent check widened to any kind (FJ13); the intent appended with no read-back (FJ14).
@@ -91,6 +92,8 @@
  * - A real installed MechanicalWorkflows package or its native evidence (P07, V4) is NOT CLAIMED by this suite.
  * - A host where this process can read a file whose mode denies it (a root user), or where setfacl or POSIX default ACLs are
  *   missing, is NOT CLAIMED by this suite: FJ14 asserts that precondition and reds where it does not hold.
+ * - A case declared through a tagged-template each table or through a member of a member (it.concurrent.each) is NOT CLAIMED by
+ *   this suite.
  */
 import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync, lstatSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -456,14 +459,14 @@ function restoreNewFiles(dir: string): void {
 
 /** The callee names a case is declared through. */
 const CASE_HEADS: ReadonlySet<string> = new Set(["it", "test"]);
-/** Whether `node` declares a case: a call of it or test, a call of one of their members other than each, or a curried each call. */
+/** Whether `node` declares a case: a call of it or test, a call of a member of either other than each, or a curried each call of either. */
 function declaresCase(node: ts.CallExpression): boolean {
   const callee = node.expression;
   if (ts.isIdentifier(callee)) return CASE_HEADS.has(callee.text);
   if (ts.isPropertyAccessExpression(callee)) return ts.isIdentifier(callee.expression) && CASE_HEADS.has(callee.expression.text) && callee.name.text !== "each";
   return ts.isCallExpression(callee) && ts.isPropertyAccessExpression(callee.expression) && ts.isIdentifier(callee.expression.expression) && CASE_HEADS.has(callee.expression.expression.text) && callee.expression.name.text === "each";
 }
-/** Every case title of `source` in file order, through the TypeScript AST; a title that is not a string literal reads as a marker no header bullet matches. */
+/** The title of every case `source` declares through a form `declaresCase` reads, in file order, through the TypeScript AST; a title that is neither a string literal nor a template literal with no substitutions reads as a marker no header bullet matches. */
 function caseTitles(source: ts.SourceFile): string[] {
   const titles: string[] = [];
   const visit = (node: ts.Node): void => {
@@ -567,7 +570,7 @@ describe("wb-mwsy: the journal rows of a hosted function invocation", () => {
     expect(report.unsupported.map(line => `${line.reason}:${line.field}`)).toEqual(["invalid-field:intent", "invalid-field:intent", "invalid-field:intent"]);
   }, CASE_MS);
 
-  it("FJ08: the header's pinned reader set lists exactly this file's case titles, in order, each verbatim", () => {
+  it("FJ08: the header's pinned reader set lists exactly the titles of this file's cases declared through a call of it or test, a call of a member of either other than each, or a curried each call of either, in order, each verbatim", () => {
     const self = fileURLToPath(import.meta.url);
     const text = readFileSync(self, "utf8");
     const header = text.slice(0, text.indexOf("*/"));

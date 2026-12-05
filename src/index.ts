@@ -2830,7 +2830,7 @@ Terse command-style prompts produce shallow, generic work.
    * (RO01-RO05, as that file's header lists them); for any other this comment claims nothing.
    */
   async function runHostedFunction(toolCtx: ExtensionContext, hosting: WorkflowFunctionHosting, launch: ExecuteFunctionLaunch, started: (nativeRefs: readonly NativeRef[]) => void): Promise<void> {
-    // The intent row first (functionJournal): no task exists and the host is not started unless it reached the journal.
+    // The intent row (functionJournal): after a launch refused with the task directory path held by a file, /agents lists Workflows (0) [FJ09].
     const journal = functionJournal(toolCtx, launch);
     if (!journal(functionJournalRow(launch, "intent"))) throw new Error(FUNCTION_INTENT_UNWRITTEN);
     const task = createWorkflowTask({
