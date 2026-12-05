@@ -36,12 +36,12 @@
  *   the P06 intent and dispatch rows (wb-mwsy) written for a detached launch, in that order.
  * - DF09: the header's pinned reader set lists exactly this file's case titles, in order, each verbatim
  *   the binding of this header to the cases, read from this file's TypeScript syntax tree: the titles of the plain it(
- *   statements of the top-level describe blocks are the header's bullets, in order, and any other reference to the names it,
- *   test, describe or suite reds it; a bullet reworded or a case renamed on one side only reds it, and DF09 reds when the census
- *   still holds after it plants one of these forms in memory: an unlisted case registered with it(, with test(), with a
- *   single-quoted title, with a title on the next line, with a template-literal title, with it.each over a template, with
- *   it.concurrent.each or through an alias of it; DF08 inside a block comment, inside a never-taken if block, respelled it.skip,
- *   it.todo, it.skipIf or it.runIf, given an options object, or under describe.skip.
+ *   statements of the top-level describe blocks are the header's bullets, in order; a bullet reworded or a case renamed on one
+ *   side only reds it, and DF09 reds when the census still holds after it plants one of these forms in memory: an unlisted case
+ *   registered with it(, with test(), with a single-quoted title, with a title on the next line, with a template-literal
+ *   title, with it.each over a template, with it.concurrent.each or through an alias of it; DF08 inside a block comment,
+ *   inside a never-taken if block, respelled it.skip, it.todo, it.skipIf or it.runIf, given an options object, or under
+ *   describe.skip.
  * - DF10: with the session's task directory path held by a file, a detached launch refuses launch-failed with the intent reason and calls neither start; with the path free, the same request launches
  *   the P06 intent row (wb-mwsy) of a detached launch: while the path is held by a file the reply is launch-failed with the fixed
  *   intent reason, the file stays empty and the embedded and detached starts are called zero times; once the path is free the same
@@ -66,7 +66,9 @@
  * - Detach spellings other than DF05's four forms are NOT CLAIMED by this suite.
  * - A case registered through vitest's API reached by a renamed import, a namespace import, a global or a property of another
  *   object, and a listed case that skips itself while it runs through its context's skip function, are NOT CLAIMED by this
- *   suite: DF09 reads the names it, test, describe and suite, and no outcome.
+ *   suite: DF09 reads no outcome.
+ * - A reference to it, test, describe or suite in a form other than those DF09 plants in memory is NOT CLAIMED by this suite,
+ *   among them a reference to suite, a reference to describe other than describe.skip and a reference in a type position.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -323,7 +325,7 @@ function intentRow(invocationId: string, sourceIdentity: string): Row {
 }
 const DISPATCHED_ROW: Row = { ...NODE, ok: false, dispatched: true, nativeRefs: [...DETACHED_NATIVE] };
 
-/** The names DF09 reads: a case or a suite is declared through one of them. */
+/** The names under which the reading looks for strays. */
 const DECLARING_NAMES: ReadonlySet<string> = new Set(["it", "test", "describe", "suite"]);
 function isFunctionNode(node: ts.Node | undefined): boolean {
   return node !== undefined && (ts.isArrowFunction(node) || ts.isFunctionExpression(node));
@@ -353,17 +355,17 @@ interface CaseReading {
   readonly suites: readonly ts.CallExpression[];
   /** The plain cases, in file order. */
   readonly cases: readonly CaseSite[];
-  /** Every other reference to it, test, describe or suite, by line and text. */
+  /** The strays the reading found, by line and text. */
   readonly strays: readonly string[];
 }
-/** Whether a reference to one of the names is one DF09 reads: the head of a plain case or suite, or an import's own name; a property name is no reference. */
+/** Whether the identifier is no stray: the head of a plain case or suite, an import's own name or a property name. */
 function isReadReference(id: ts.Identifier, plain: ReadonlySet<ts.Node>): boolean {
   const parent = id.parent;
   if (ts.isCallExpression(parent) && parent.expression === id) return plain.has(parent);
   if (ts.isImportSpecifier(parent)) return parent.name === id && parent.propertyName === undefined;
   return ts.isPropertyAccessExpression(parent) && parent.name === id;
 }
-/** The file's cases through its TypeScript syntax tree: the plain it( statements of its top-level plain describe blocks, and every other reference to the names as a stray. */
+/** The file's cases through its TypeScript syntax tree: the plain it( statements of its top-level plain describe blocks, and its strays. */
 function readCases(text: string): CaseReading {
   const source = ts.createSourceFile("self.test.ts", text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   const plain = new Set<ts.Node>();
@@ -400,7 +402,7 @@ function listedTitles(text: string): string[] {
   const header = range === undefined ? "" : text.slice(range.pos, range.end);
   return [...header.matchAll(/^ \* - (DF\d\d: .+)$/gm)].map(match => match[1] ?? "");
 }
-/** Whether the text's header lists exactly the titles of its plain cases, in order, with no stray declaring call. */
+/** Whether the text's header lists exactly the titles of its plain cases, in order, and its reading holds no stray. */
 function censusHolds(text: string): boolean {
   const reading = readCases(text);
   const titles = reading.cases.map(site => site.title);
