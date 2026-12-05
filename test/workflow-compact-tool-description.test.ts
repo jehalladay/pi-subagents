@@ -14,7 +14,7 @@
  * Claims, each over exactly the cases it names. THE CLAIMS BLOCK is every line after this paragraph's last line, up to the next
  * blank comment line; C0 holds that block line for line to the rows of ROWS:
  * Booted with toolDescriptionMode "compact", the registered SubagentWorkflow description is compactWorkflowToolDescription and at most 4096 bytes of UTF-8; booted with "custom" and a project agent-tool-description.md, with "full", or with the setting absent, it is the full description with, in place of its {{typeList}} placeholder, the agent list the custom Agent description renders for that placeholder (R326-B1, R326-B2).
- * The compact description's Globals list has one bullet for each name the worker's sandbox setup installs (its Object.assign(sandbox, ...) keys and each sandbox.<name> assignment) and no other, and its agent() bullet lists every option of the runtime's AGENT_OPTIONS and no other, its EFFORT_LEVELS in order and, on its opts.resume sentence, every option the runtime's messages exclude from resume, and every opts.<name> it writes is in AGENT_OPTIONS (R326-A1, R326-A2).
+ * The compact description's Globals list, the lines that start with "- " in the block after its Globals: line, up to the first empty line, has one bullet for each name the worker's sandbox setup installs (its Object.assign(sandbox, ...) keys and each sandbox.<name> assignment) and no other, and the opts: list and the opts.resume sentence of its agent() bullet name every option of the runtime's AGENT_OPTIONS and no other, and that bullet lists the runtime's EFFORT_LEVELS in order and, on its opts.resume sentence, every option the runtime's messages exclude from resume, and every opts.<name> it writes is in AGENT_OPTIONS (R326-A1, R326-A2).
  * The compact description's Caps line contains max(1, min(16, available CPUs - 2)) and quotes WORKFLOW_AGENT_CAP, WORKFLOW_ITEM_CAP, WORKFLOW_NESTED_CAP and the registered script parameter's maxLength, and the runtime's workflowConcurrency returns 1, 1, 1, 6, 16 and 16 at 1, 2, 3, 8, 18 and 64 CPUs (R326-C1).
  * The compact description holds one example script, under its Example line, and that script runs to completion through runWorkflow with a stub host and two files as args, returning the stub's refutation of each file's finding (R326-E1).
  * Each of the thirteen lines of the full description's single-phase workflow and quality pattern lists is absent from the compact description, which names docs/workflows.md; in docs/workflows.md as marked (gfm) lexes it, exactly one heading token at any depth has the text Orchestration patterns, it is a top-level level-3 heading, and the list items of the top-level lists between it and the next top-level heading include each of the thirteen lines as their raw text, white space at its ends aside; and the page's source with white space collapsed does not hold the words live in exactly one place (R326-P1).
@@ -40,6 +40,7 @@
  * Scope sentences (no residual, no follow-up):
  * What a case asserts is NOT CLAIMED by the census: a case hollowed while it still registers, runs and passes stays green there (the delivery note's mutant battery measures the bodies).
  * The truth of the compact description's other sentences (the opt-in rule, the background, saving and resume wording, the language rules and each bullet's prose) is NOT CLAIMED by this file.
+ * An indented bullet under the Globals list, and a bullet after the first empty line that closes it, are NOT CLAIMED by this file.
  * The settings menu's toolDescriptionMode description in src/index.ts and the toolDescriptionMode comment in src/settings.ts are NOT CLAIMED by this file.
  * What docs/workflows.md and README.md show in a browser or on a hosting site, and a reading of either page other than marked's (gfm) lexer and its source text, are NOT CLAIMED by this file.
  * Header prose outside the claims block is NOT CLAIMED by the census: outside that block C0 reads only the lines that end in a case citation and a period, and the case ids named.
@@ -100,7 +101,7 @@ const ROWS: readonly CensusRow[] = [
   },
   {
     id: "EAT-R326(2)-api",
-    sentence: "The compact description's Globals list has one bullet for each name the worker's sandbox setup installs (its Object.assign(sandbox, ...) keys and each sandbox.<name> assignment) and no other, and its agent() bullet lists every option of the runtime's AGENT_OPTIONS and no other, its EFFORT_LEVELS in order and, on its opts.resume sentence, every option the runtime's messages exclude from resume, and every opts.<name> it writes is in AGENT_OPTIONS (R326-A1, R326-A2).",
+    sentence: "The compact description's Globals list, the lines that start with \"- \" in the block after its Globals: line, up to the first empty line, has one bullet for each name the worker's sandbox setup installs (its Object.assign(sandbox, ...) keys and each sandbox.<name> assignment) and no other, and the opts: list and the opts.resume sentence of its agent() bullet name every option of the runtime's AGENT_OPTIONS and no other, and that bullet lists the runtime's EFFORT_LEVELS in order and, on its opts.resume sentence, every option the runtime's messages exclude from resume, and every opts.<name> it writes is in AGENT_OPTIONS (R326-A1, R326-A2).",
     pins: ["R326-A1", "R326-A2"],
   },
   {
@@ -130,7 +131,7 @@ const CITING_SRC = "src/workflow/tool-description.ts";
 const CASE_ID = /\bR326-[A-Z]\d\b/g;
 /** The census-tier run pin, this file's anchor for a skip of every registration here at once; C0 holds its bytes. */
 const RUN_PIN = "test/workflow-compact-tool-description.census.ts";
-const RUN_PIN_SHA256 = "57957f0dfa9b08050b79de48235dcb4b61eb9a9a788823e95c9c48e14a1f935b";
+const RUN_PIN_SHA256 = "ba03200ebea8e8102757f4f207a65a1bb255e09230650f4037a4d9c96e5da2b7";
 /** C0's last statement records it here, and the file-end judge holds it. */
 const CENSUS_END: string[] = [];
 
@@ -225,7 +226,7 @@ function resumeExclusions(): string[] {
     ]),
   ];
 }
-/** The compact description's Globals list: its "- " lines after the line "Globals:". */
+/** The compact description's Globals list: the lines that start with "- " in the block after the line "Globals:", up to its first empty line. */
 const globalsList = (text: string): readonly string[] => sectionAfter(text, "Globals:").filter(line => line.startsWith("- "));
 /** The bullet's leading name: the identifier right after "- ". */
 const bulletName = (line: string): string => /^- ([A-Za-z_$][\w$]*)/.exec(line)?.[1] ?? `unnamed: ${line}`;
@@ -293,14 +294,14 @@ describe("wb-9btr EAT-R326: a compact SubagentWorkflow description under toolDes
     }
   }, 90_000);
 
-  it("R326-A1 the compact Globals list has one bullet per name the worker's sandbox setup installs, and no other bullet", async () => {
+  it("R326-A1 the compact Globals list, the lines that start with \"- \" in the block after its Globals: line, up to the first empty line, has one bullet per name the worker's sandbox setup installs, and no other bullet", async () => {
     const globals = workerGlobals();
     expect(globals, "GLOBALS's shape (rule 16): the worker's sandbox keys, then its direct assignments").toEqual(["agent", "node", "parallel", "pipeline", "phase", "log", "workflow", "budget", "console", "CapabilityError", "meta", "args"]);
     const bullets = globalsList(await compactDescription());
-    expect(bullets.map(bulletName).sort(), "one Globals bullet per worker global, and no other").toEqual([...globals].sort());
+    expect(bullets.map(bulletName).sort(), "one bullet per worker global, and no other, among the lines that start with \"- \" in the block after the Globals: line, up to its first empty line").toEqual([...globals].sort());
   }, 60_000);
 
-  it("R326-A2 the compact agent() bullet lists every accepted option and no other, the effort levels in order and every resume exclusion, and writes no rejected opts.<name>", async () => {
+  it("R326-A2 the compact agent() bullet names every accepted option and no other in its opts list and its opts.resume sentence, lists the effort levels in order and every resume exclusion, and writes no rejected opts.<name>", async () => {
     const options = workerArray("AGENT_OPTIONS");
     const efforts = workerArray("EFFORT_LEVELS");
     const exclusions = resumeExclusions();
@@ -363,7 +364,7 @@ describe("wb-9btr EAT-R326: a compact SubagentWorkflow description under toolDes
     expect(spawned.map(request => `${request.label}${request.schema === undefined ? "" : "+schema"}${request.effort ? `+${request.effort}` : ""}`).sort(), "the example's two agent() shapes, each spawned for both files").toEqual(["refute:0+low", "refute:0+low", "review:a.ts+schema", "review:b.ts+schema"]);
   }, 90_000);
 
-  it("R326-P1 the thirteen pattern lines of the full description are left out of the compact one and are list items between the one level-3 Orchestration patterns heading of docs/workflows.md and the next heading, as marked lexes it, and the page's source holds no 'live in exactly one place'", async () => {
+  it("R326-P1 the thirteen pattern lines of the full description are left out of the compact one and are list items between the one level-3 Orchestration patterns heading of docs/workflows.md and the next top-level heading, as marked lexes it, and the page's source holds no 'live in exactly one place'", async () => {
     const patterns = patternLines();
     expect(patterns.map(patternName), "PATTERNS's shape (rule 16): the two lists' items, in order").toEqual([
       "Understand", "Design", "Review", "Research", "Migrate",

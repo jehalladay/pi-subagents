@@ -30,11 +30,11 @@ const SUITE = "wb-9btr EAT-R326: a compact SubagentWorkflow description under to
 const CASES: readonly (readonly [readonly string[], string])[] = [
   [[SUITE], "R326-B1 under toolDescriptionMode compact the registered SubagentWorkflow description is compactWorkflowToolDescription and at most 4096 bytes"],
   [[SUITE], "R326-B2 under custom with a project template, full and an absent setting the registered SubagentWorkflow description is the full one with the custom Agent description's agent list in its placeholder"],
-  [[SUITE], "R326-A1 the compact Globals list has one bullet per name the worker's sandbox setup installs, and no other bullet"],
-  [[SUITE], "R326-A2 the compact agent() bullet lists every accepted option and no other, the effort levels in order and every resume exclusion, and writes no rejected opts.<name>"],
+  [[SUITE], "R326-A1 the compact Globals list, the lines that start with \"- \" in the block after its Globals: line, up to the first empty line, has one bullet per name the worker's sandbox setup installs, and no other bullet"],
+  [[SUITE], "R326-A2 the compact agent() bullet names every accepted option and no other in its opts list and its opts.resume sentence, lists the effort levels in order and every resume exclusion, and writes no rejected opts.<name>"],
   [[SUITE], "R326-C1 the compact Caps line contains the concurrency formula with its floor, the agent, item and nested caps and the registered script maxLength, and the runtime's concurrency reads 1, 1, 1, 6, 16 and 16 at 1, 2, 3, 8, 18 and 64 CPUs"],
   [[SUITE], "R326-E1 the compact description holds one example script, and it runs to completion through runWorkflow with a stub host and two files"],
-  [[SUITE], "R326-P1 the thirteen pattern lines of the full description are left out of the compact one and are list items between the one level-3 Orchestration patterns heading of docs/workflows.md and the next heading, as marked lexes it, and the page's source holds no 'live in exactly one place'"],
+  [[SUITE], "R326-P1 the thirteen pattern lines of the full description are left out of the compact one and are list items between the one level-3 Orchestration patterns heading of docs/workflows.md and the next top-level heading, as marked lexes it, and the page's source holds no 'live in exactly one place'"],
   [[SUITE], "R326-R1 README.md's one toolDescriptionMode paragraph, as marked lexes it, is a top-level paragraph whose raw text is the re-trued line, and the page's source holds no 'which Agent tool description the LLM sees'"],
   [[], "C0 census over ROWS, registered last at file scope: the header's claims block is exactly the row sentences, each row's sentence cites exactly its pins, the case ids src/workflow/tool-description.ts spells are exactly that set, every other test vitest registered here is one pinned case that ran before C0 in run mode and not inverted, and the run pin's bytes are held"],
 ];
