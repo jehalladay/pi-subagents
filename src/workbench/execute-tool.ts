@@ -79,7 +79,7 @@
  *      frozen request of FunctionHostDetachedStart's six members, the input a JSON copy frozen at every object and list and the
  *      grant the chain's frozen one with exactly the configured SDK rights (DF03); the reply carries the detached host's native
  *      references alone (DF02); the intent row reaches the journal before the detached start and the dispatched row once it
- *      answered (DF08); and the chain's writer lease is held until the detached host's settlement (DF07).
+ *      answered (DF08, DF10); and the chain's writer lease is held until the detached host's settlement (DF07).
  * NOT CLAIMED for the detached branch: the detached host's instance identity, transport, reattach and lost-handshake recovery
  * (MWI EAT-R065 to EAT-R067; MNI EAT-R295, EAT-R296); observation of a detached function launch; a detached start or settlement
  * that rejects; the writer lease after this Pi session ends.

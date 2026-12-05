@@ -2884,7 +2884,7 @@ Terse command-style prompts produce shallow, generic work.
   /**
    * One detached function run, the chain's one effect for hostMode detached (wb-zswl, MWI EAT-R064; the cases of
    * test/workbench-detached-function.test.ts in brackets). The intent row reaches the invocation's journal before the detached
-   * host is asked to start [DF08]; its start receives one frozen request and no AbortSignal of this session [DF03]; once it
+   * host is asked to start [DF08, DF10]; its start receives one frozen request and no AbortSignal of this session [DF03]; once it
    * answered, the dispatched row carries its native references [DF08] and they alone are reported [DF02]; this effect settles with
    * the detached host's settlement, so the chain's writer lease is held until then [DF07].
    */
