@@ -37,18 +37,18 @@
  *   whose freshness counts are current 0, stale 2, unknown 0 and lastKnownRunningStale 2, and whose summary is "2
  *   last-known-running + stale (active, not current); 2 stale / 0 unknown"; the private native detail never reaches the text.
  * - C2P: target FurnaceObservedAttempts over two reads of one Run and one read of another; observed: the Run's refs once each
- *   in first-seen order, the other Run's refs only under its own ID, none for a Run never read, refs handed out as copies,
- *   and past its cap (3 here, 2000 by default) the oldest ref forgotten first. C2P's two reads record no ref again after
- *   another read and record its capped refs under one Run: C2O and C2X pin those. Every ref C2P records shares one provider,
- *   type and scope, and no ID is recorded for two Runs.
+ *   in first-seen order across reads, the other Run's refs only under its own ID, none for a Run never read, refs handed out
+ *   as copies, and past its cap (3 here, 2000 by default) the first ref of each capped read forgotten (frn-atm-a;
+ *   frn-atm-cap-0). C2P's two reads record no ref again after another read and record its capped refs under one Run: C2O and
+ *   C2X pin those. Every ref C2P records shares one provider, type and scope, and no ID is recorded for two Runs.
  * - C2O: target FurnaceObservedAttempts over three reads of one Run (frn-atm-1 and frn-atm-2, then frn-atm-3, then frn-atm-2
  *   again), then a recorder capped at 2 over frn-atm-a and frn-atm-b, frn-atm-a again and frn-atm-c; observed: the refs
- *   frn-atm-1, frn-atm-2, frn-atm-3 (a ref recorded again after another read keeps its first-seen slot), and the capped
- *   recorder's frn-atm-b, frn-atm-c (past the cap the first-seen frn-atm-a is forgotten, though it was recorded again last).
+ *   frn-atm-1, frn-atm-2, frn-atm-3 (a ref recorded again after another read keeps its first-seen slot across reads), and the
+ *   capped recorder's frn-atm-b, frn-atm-c (past the cap frn-atm-a is forgotten, though it was recorded again last).
  * - C2X: target FurnaceObservedAttempts capped at 3 over two refs of Run A, two of Run B, then a third and a fourth of Run B;
- *   observed: Run A keeps frn-atm-a2 and Run B frn-atm-b1 and frn-atm-b2 (the fourth ref across Runs forgot Run A's oldest),
- *   then Run A none and Run B all three, then Run B frn-atm-b2, frn-atm-b3 and frn-atm-b4 (the cap counts refs across Runs,
- *   and the oldest ref goes first whichever Run holds it: another Run's, then the recording Run's own).
+ *   observed: Run A keeps frn-atm-a2 and Run B frn-atm-b1 and frn-atm-b2 (the fourth ref across Runs forgot Run A's
+ *   frn-atm-a1), then Run A none and Run B all three, then Run B frn-atm-b2, frn-atm-b3 and frn-atm-b4 (the cap counts refs
+ *   across Runs, and here the oldest ref goes first whichever Run holds it: another Run's, then the recording Run's own).
  * - C2R: target the registered furnace_observe, one call answered (one running Attempt) and two failing; observed:
  *   ObservationProjection.prototype.markStale was called on the first failing call exactly twice, the Run's ref and then the
  *   Attempt row's ref, each under the call's scope, and each failing reply's lastKnown rows read run:stale:active and
@@ -56,18 +56,18 @@
  *   unknown".
  * - C2E: target the registered furnace_observe, one call answered (a Run of three running Attempts, frn-atm-1..3) and one
  *   failing; observed: the answered read serves the Run row and the three Attempt rows current; on the failing call
- *   ObservationProjection.prototype.markStale was called exactly four times, the Run's ref and then each Attempt row's ref in
- *   page order, each under the call's scope; its lastKnown rows read stale (the Run and frn-atm-1..3) and active, none
- *   current, with the summary "4 last-known-running + stale (active, not current); 4 stale / 0 unknown".
+ *   ObservationProjection.prototype.markStale was called exactly four times, the Run's ref and then the refs of frn-atm-1,
+ *   frn-atm-2 and frn-atm-3, each under the call's scope; its lastKnown rows read stale (the Run and frn-atm-1..3) and active,
+ *   none current, with the summary "4 last-known-running + stale (active, not current); 4 stale / 0 unknown".
  * - C2W: target the registered furnace_observe, two calls answered (the first pages frn-atm-2 and frn-atm-3, the second
  *   frn-atm-1 alone) and one failing; observed: markStale on the failing call exactly the Run's ref and then frn-atm-2,
- *   frn-atm-3 and frn-atm-1 (first-seen order, which is not the IDs' sorted order), each under the call's scope, and the
- *   failing reply's lastKnown holds those four rows, each stale, with the four-row summary above.
+ *   frn-atm-3 and frn-atm-1 (first-seen order across reads, which is not the IDs' sorted order), each under the call's
+ *   scope, and the failing reply's lastKnown holds those four rows, each stale, with the four-row summary above.
  * - C2F: target the registered furnace_observe, three calls answered (paging frn-atm-1 and frn-atm-2, then frn-atm-3, then
  *   frn-atm-2 again) and one failing; observed: each answered reply ok with its page's Attempt count, markStale on the failing
- *   call exactly the Run's ref and then frn-atm-1, frn-atm-2 and frn-atm-3 (first-seen order: frn-atm-2 keeps its place
- *   although the last answered read returned it again), each under the call's scope, and the failing reply's lastKnown holds
- *   those four rows, each stale, with the four-row summary above.
+ *   call exactly the Run's ref and then frn-atm-1, frn-atm-2 and frn-atm-3 (first-seen order across reads: frn-atm-2 keeps
+ *   its place although the last answered read returned it again), each under the call's scope, and the failing reply's
+ *   lastKnown holds those four rows, each stale, with the four-row summary above.
  * - C2Q (a quiet row of residual R-RECORDER-CAP below, its module half): target src/index.ts's text, then
  *   FurnaceObservedAttempts capped at 2 after three Attempt refs of one Run, the host's two stale steps (the test's markedStale
  *   copy, which C2E and C2W pin to the host) and furnaceObserveFailure; observed: the host constructs its one recorder as
@@ -111,8 +111,8 @@
  *   furnace_observe's granted data reply; observed: no reply's contract is a provider reading contract, and the judge reds a
  *   planted raw reading reply.
  * - C7: target the registered furnace_observe over a two-Attempt Run with ObservationProjection.prototype.relate spied (the
- *   real relate still runs); observed: exactly two relate calls, each an ownership edge from the Run to one Attempt, in page
- *   order, carrying the Attempt page's request ID as nativeConfirmationRef.
+ *   real relate still runs); observed: exactly two relate calls, each an ownership edge from the Run to one Attempt,
+ *   carrying the Attempt page's request ID as nativeConfirmationRef.
  * - C8: target furnaceObserveReply over a two-Attempt Run with 600-character producer fields, at every cap from 1024 to 4096 in
  *   16-byte steps; observed: each success reply's omitted list is a prefix of logs, attempts, run, snapshot, source (that
  *   order, written out here), every fact it does not omit is carried and none it omits is, and the omission sets seen as the
@@ -125,16 +125,16 @@
  * refs share one provider, type and scope (the fixture workspace's), at most three distinct Attempt refs in all and none of
  * them returned by another Run's read, then a failed read that is the counting fake's run_not_found answer (in C2 the in-memory
  * client's run_not_found rejection, with the host's two stale steps restated by markedStale). In those sessions the failed read
- * marks the Run's ref and then each Attempt ref those reads returned - one Attempt (C2R), the three of one answered read in
- * page order (C2E), those of two answered reads in first-seen order (C2W), a ref a later read returned again in its first-seen
- * place (C2F) - each under the call's scope, and no other row (C2H); the failure reply's lastKnown then reads every marked row
- * stale, none of them current (C2, C2R, C2E, C2W, C2F). The recorder's own semantics, over refs of one provider, type and scope
- * whose IDs no two Runs share, are C2P, C2O and C2X. Beside the pinned sessions the census names one residual family with
- * pinned quiet rows, R-RECORDER-CAP below.
+ * marks the Run's ref and then each Attempt ref those reads returned - one Attempt (C2R), the three of one answered read
+ * (C2E), those of two answered reads in first-seen order across reads (C2W), a ref a later read returned again in its
+ * first-seen place across reads (C2F) - each under the call's scope, and no other row (C2H); the failure reply's lastKnown
+ * then reads every marked row stale, none of them current (C2, C2R, C2E, C2W, C2F). The recorder's own semantics, over refs of
+ * one provider, type and scope whose IDs no two Runs share, are C2P, C2O and C2X. Beside the pinned sessions the census names
+ * one residual family with pinned quiet rows, R-RECORDER-CAP below.
  * ORDER AND CAP SCOPE (refusal #3 of wb-752.13, g10-gate-s295 seat gate-prep-154, items U1 and U2): the recorder's first-seen
- * order is pinned where a ref is recorded again after another read, in the module (C2O; the gate's mutant P3, under which a
- * ref recorded again moves to the last slot, reds it) and through the registered tool (C2F; P3 reds it), and its cap counts
- * refs across Runs (C2X; the gate's mutant P4, a cap counted per Run, reds it).
+ * order across reads is pinned where a ref is recorded again after another read, in the module (C2O; the gate's mutant P3,
+ * under which a ref recorded again moves to the last slot, reds it) and through the registered tool (C2F; P3 reds it), and
+ * its cap counts refs across Runs (C2X; the gate's mutant P4, a cap counted per Run, reds it).
  * NARROWED AT CUT #5 (refusal #4 of wb-752.13, g10-gate-s294 seat gate-prep-253, items U1 and U2 with finding F1; the rule-19
  * second-stage cap engaged there, orchestrator ruling R-B813, and the stronger words left this bead for the exit child
  * wb-zcj6): the gate's mutants Q3 (the recorder's key without the Run ID: an Attempt ref recorded for a second Run is held
@@ -144,13 +144,14 @@
  *
  * RESIDUAL (named family + pinned quiet rows): R-RECORDER-CAP - FurnaceObservedAttempts keeps at most
  * FURNACE_OBSERVED_ATTEMPTS_MAX refs counted across Runs (C2X; 2000, C2P, the maxNodes of the host's one session projection,
- * C2Q; the host's one recorder takes that default, C2Q) and forgets the first-seen ref first, a ref recorded again included
- * (C2O); so after a session recorded more refs than the cap, a forgotten ref is not marked by a failed read and its row, if
- * the projection still holds it, reads current in lastKnown. Quiet rows (this file), each red if its row stops reading
- * current: C2Q, the module half (a capped recorder forgets the first-seen ref, and the two stale steps markedStale restates
- * from the host leave its row current), and C2H, the host half (the registered tool's failing read marks no row whose ref its
- * recorder does not hold, so such a row reads current; the gate's mutant P5b, which marks those rows too, reds it). No case
- * records more than 2000 refs through the registered tool: C2H's test-written row stands in for a forgotten ref.
+ * C2Q; the host's one recorder takes that default, C2Q) and, in each capped case (C2P, C2O, C2X, C2Q), forgets the first-seen
+ * ref first, a ref recorded again included (C2O); so after a session recorded more refs than the cap, a forgotten ref is not
+ * marked by a failed read and its row, if the projection still holds it, reads current in lastKnown. Quiet rows (this file),
+ * each red if its row stops reading current: C2Q, the module half (the capped recorder forgets frn-atm-1, and the two stale
+ * steps markedStale restates from the host leave its row current), and C2H, the host half (the registered tool's failing read
+ * marks no row whose ref its recorder does not hold, so such a row reads current; the gate's mutant P5b, which marks those
+ * rows too, reds it). No case records more than 2000 refs through the registered tool: C2H's test-written row stands in for
+ * a forgotten ref.
  *
  * NOT CLAIMED (scope sentences): the real furnace binary's own envelopes (every native read here is the counting fake or an
  * in-memory client) is NOT CLAIMED by this census; Beads Work linkage (not in this cut: docs/workbench/receipts/wb-752.13.md
@@ -396,48 +397,48 @@ describe("furnace_observe reply (wb-752.13)", () => {
     expect(JSON.stringify(reply)).not.toContain("private native detail");
   });
 
-  it("C2P: FurnaceObservedAttempts hands back the Attempt refs recorded for a Run - refs of one provider, type and scope, no ID recorded for two Runs - once each in first-seen order across reads, never another Run's, as copies, and forgets the oldest past its cap", () => {
+  it("C2P: FurnaceObservedAttempts hands back the Attempt refs recorded for a Run - refs of one provider, type and scope, no ID recorded for two Runs - once each in first-seen order across reads, never another Run's, as copies, and forgets refs past its cap", () => {
     const observed = new FurnaceObservedAttempts();
     observed.record(RUN_ID, [attemptRef("frn-atm-1"), attemptRef("frn-atm-2")]);
     observed.record("frn-run-other-fixture", [attemptRef("frn-atm-other")]);
     observed.record(RUN_ID, [attemptRef("frn-atm-2"), attemptRef("frn-atm-3")]);
-    expect(observed.refs(RUN_ID), "the Run's refs, once each, in first-seen order").toStrictEqual([attemptRef("frn-atm-1"), attemptRef("frn-atm-2"), attemptRef("frn-atm-3")]);
+    expect(observed.refs(RUN_ID), "the Run's refs, once each, in first-seen order across reads").toStrictEqual([attemptRef("frn-atm-1"), attemptRef("frn-atm-2"), attemptRef("frn-atm-3")]);
     expect([observed.refs("frn-run-other-fixture"), observed.refs("frn-run-never-read")], "another Run's refs stay under its own ID").toStrictEqual([[attemptRef("frn-atm-other")], []]);
     const handed = observed.refs(RUN_ID);
     for (const entry of handed) entry.id = "frn-atm-overwritten";
     expect(observed.refs(RUN_ID).map(entry => entry.id), "the refs handed out are copies").toStrictEqual(["frn-atm-1", "frn-atm-2", "frn-atm-3"]);
     const capped = new FurnaceObservedAttempts(3);
     capped.record(RUN_ID, ["a", "b", "c", "d"].map(id => attemptRef(`frn-atm-${id}`)));
-    expect(capped.refs(RUN_ID).map(entry => entry.id), "past the cap the oldest is forgotten first").toStrictEqual(["frn-atm-b", "frn-atm-c", "frn-atm-d"]);
+    expect(capped.refs(RUN_ID).map(entry => entry.id), "past the cap frn-atm-a is forgotten").toStrictEqual(["frn-atm-b", "frn-atm-c", "frn-atm-d"]);
     const defaulted = new FurnaceObservedAttempts();
     defaulted.record(RUN_ID, Array.from({ length: FURNACE_OBSERVED_ATTEMPTS_MAX + 1 }, (_, index) => attemptRef(`frn-atm-cap-${index}`)));
     const kept = defaulted.refs(RUN_ID).map(entry => entry.id);
     expect([FURNACE_OBSERVED_ATTEMPTS_MAX, kept.length, kept[0], kept.at(-1)], "the default cap is the session projection's 2000 nodes").toStrictEqual([2_000, 2_000, "frn-atm-cap-1", "frn-atm-cap-2000"]);
   });
 
-  it("C2O: FurnaceObservedAttempts keeps a ref recorded again after another read in its first-seen slot, and past its cap forgets the first-seen ref first, a ref recorded again included", () => {
+  it("C2O: FurnaceObservedAttempts keeps a ref recorded again after another read in its first-seen slot across reads, and past a cap of 2 forgets frn-atm-a, though it was recorded again", () => {
     const observed = new FurnaceObservedAttempts();
     observed.record(RUN_ID, [attemptRef("frn-atm-1"), attemptRef("frn-atm-2")]);
     observed.record(RUN_ID, [attemptRef("frn-atm-3")]);
     observed.record(RUN_ID, [attemptRef("frn-atm-2")]);
-    expect(observed.refs(RUN_ID).map(ref => ref.id), "frn-atm-2, recorded again after frn-atm-3, keeps its first-seen slot").toStrictEqual(["frn-atm-1", "frn-atm-2", "frn-atm-3"]);
+    expect(observed.refs(RUN_ID).map(ref => ref.id), "frn-atm-2, recorded again after frn-atm-3, keeps its first-seen slot across reads").toStrictEqual(["frn-atm-1", "frn-atm-2", "frn-atm-3"]);
     const capped = new FurnaceObservedAttempts(2);
     capped.record(RUN_ID, [attemptRef("frn-atm-a"), attemptRef("frn-atm-b")]);
     capped.record(RUN_ID, [attemptRef("frn-atm-a")]);
     capped.record(RUN_ID, [attemptRef("frn-atm-c")]);
-    expect(capped.refs(RUN_ID).map(ref => ref.id), "past the cap the first-seen frn-atm-a is forgotten, though it was recorded again last").toStrictEqual(["frn-atm-b", "frn-atm-c"]);
+    expect(capped.refs(RUN_ID).map(ref => ref.id), "past the cap frn-atm-a is forgotten, though it was recorded again last").toStrictEqual(["frn-atm-b", "frn-atm-c"]);
   });
 
-  it("C2X: FurnaceObservedAttempts counts its cap across Runs, so past it the oldest ref of any Run is forgotten first", () => {
+  it("C2X: FurnaceObservedAttempts counts its cap across Runs, so past it the ref it forgets can be any Run's", () => {
     const capped = new FurnaceObservedAttempts(3);
     const held = (): string[][] => ["frn-run-cap-a", "frn-run-cap-b"].map(runId => capped.refs(runId).map(ref => ref.id));
     capped.record("frn-run-cap-a", [attemptRef("frn-atm-a1"), attemptRef("frn-atm-a2")]);
     capped.record("frn-run-cap-b", [attemptRef("frn-atm-b1"), attemptRef("frn-atm-b2")]);
-    expect(held(), "the fourth ref across Runs, Run B's second, forgets Run A's oldest").toStrictEqual([["frn-atm-a2"], ["frn-atm-b1", "frn-atm-b2"]]);
+    expect(held(), "the fourth ref across Runs, Run B's second, forgets Run A's frn-atm-a1").toStrictEqual([["frn-atm-a2"], ["frn-atm-b1", "frn-atm-b2"]]);
     capped.record("frn-run-cap-b", [attemptRef("frn-atm-b3")]);
     expect(held(), "the next ref of Run B forgets Run A's last").toStrictEqual([[], ["frn-atm-b1", "frn-atm-b2", "frn-atm-b3"]]);
     capped.record("frn-run-cap-b", [attemptRef("frn-atm-b4")]);
-    expect(held(), "Run B's own oldest goes first when it is the oldest across Runs").toStrictEqual([[], ["frn-atm-b2", "frn-atm-b3", "frn-atm-b4"]]);
+    expect(held(), "Run B's own frn-atm-b1 goes next").toStrictEqual([[], ["frn-atm-b2", "frn-atm-b3", "frn-atm-b4"]]);
   });
 
   it("C2R: the registered furnace_observe marks the Run and its Attempt row stale when a read after an answered one fails, and every failing reply's lastKnown summary reads last-known-running + stale with no row current", { timeout: CASE_TIMEOUT_MS }, async () => {
@@ -459,7 +460,7 @@ describe("furnace_observe reply (wb-752.13)", () => {
     });
   });
 
-  it("C2E: the registered furnace_observe marks the Run's ref and then each of the three Attempt rows one answered read refreshed stale, in page order, when the next read fails, and that reply's lastKnown reads all four rows stale and running, none current", { timeout: CASE_TIMEOUT_MS }, async () => {
+  it("C2E: the registered furnace_observe marks the Run's ref and then each of the three Attempt rows one answered read refreshed stale when the next read fails, and that reply's lastKnown reads all four rows stale and running, none current", { timeout: CASE_TIMEOUT_MS }, async () => {
     await withFake(["furnace:inspect"], async (boot, fake) => {
       fake.play(furnaceAnswers({ runId: RUN_ID, workspace: boot.workspace, attempts: attempts(3) }));
       const answered = parse(textOfResult(await boot.call({ runId: RUN_ID })));
@@ -472,7 +473,7 @@ describe("furnace_observe reply (wb-752.13)", () => {
       fake.play(furnaceMissing());
       const markStale = vi.spyOn(ObservationProjection.prototype, "markStale");
       const failed = parse(textOfResult(await boot.call({ runId: RUN_ID })));
-      expect(markStale.mock.calls.map(([input]) => staleCallOf(input)), "the Run's ref, then every Attempt row's, in page order, each under the call's scope").toStrictEqual([
+      expect(markStale.mock.calls.map(([input]) => staleCallOf(input)), "the Run's ref, then every Attempt row's, each under the call's scope").toStrictEqual([
         `${boot.workspace}|furnace:run:${RUN_ID}:${boot.workspace}`,
         ...["frn-atm-1", "frn-atm-2", "frn-atm-3"].map(id => `${boot.workspace}|furnace:attempt:${id}:${boot.workspace}`),
       ]);
@@ -487,9 +488,10 @@ describe("furnace_observe reply (wb-752.13)", () => {
     });
   });
 
-  it("C2W: the registered furnace_observe marks stale the Attempt rows of both earlier answered reads of the Run, in first-seen order, an earlier page's rows included, when the next read fails", { timeout: CASE_TIMEOUT_MS }, async () => {
+  it("C2W: the registered furnace_observe marks stale the Attempt rows of both earlier answered reads of the Run, in first-seen order across reads, an earlier page's rows included, when the next read fails", { timeout: CASE_TIMEOUT_MS }, async () => {
     await withFake(["furnace:inspect"], async (boot, fake) => {
-      // First-seen order (frn-atm-2, frn-atm-3, then frn-atm-1) is not the IDs' sorted order, so the call order below reads it.
+      // First-seen order across reads (frn-atm-2 and frn-atm-3, then frn-atm-1) is not the IDs' sorted order, so the call order
+      // below reads it.
       fake.play(furnaceAnswers({ runId: RUN_ID, workspace: boot.workspace, attempts: attempts(3).slice(1) }));
       expect(idsOf(parse(textOfResult(await boot.call({ runId: RUN_ID })))), "the first answered read pages frn-atm-2 and frn-atm-3").toStrictEqual([RUN_ID, "frn-atm-2", "frn-atm-3"]);
       fake.play(furnaceAnswers({ runId: RUN_ID, workspace: boot.workspace, attempts: attempts(1) }));
@@ -498,7 +500,7 @@ describe("furnace_observe reply (wb-752.13)", () => {
       fake.play(furnaceMissing());
       const markStale = vi.spyOn(ObservationProjection.prototype, "markStale");
       const failed = parse(textOfResult(await boot.call({ runId: RUN_ID })));
-      expect(markStale.mock.calls.map(([input]) => staleCallOf(input)), "the Run's ref, then each Attempt ref either read refreshed, in first-seen order").toStrictEqual([
+      expect(markStale.mock.calls.map(([input]) => staleCallOf(input)), "the Run's ref, then each Attempt ref either read refreshed, in first-seen order across reads").toStrictEqual([
         `${boot.workspace}|furnace:run:${RUN_ID}:${boot.workspace}`,
         ...["frn-atm-2", "frn-atm-3", "frn-atm-1"].map(id => `${boot.workspace}|furnace:attempt:${id}:${boot.workspace}`),
       ]);
@@ -511,7 +513,7 @@ describe("furnace_observe reply (wb-752.13)", () => {
     });
   });
 
-  it("C2F: the registered furnace_observe keeps an Attempt a later read returns again in its first-seen place - after answered reads paging frn-atm-1 and frn-atm-2, then frn-atm-3, then frn-atm-2 again, a failing read marks the Run's ref and then frn-atm-1, frn-atm-2 and frn-atm-3, and its lastKnown reads those four rows stale, none current", { timeout: CASE_TIMEOUT_MS }, async () => {
+  it("C2F: the registered furnace_observe keeps an Attempt a later read returns again in its first-seen place across reads - after answered reads paging frn-atm-1 and frn-atm-2, then frn-atm-3, then frn-atm-2 again, a failing read marks the Run's ref and then frn-atm-1, frn-atm-2 and frn-atm-3, and its lastKnown reads those four rows stale, none current", { timeout: CASE_TIMEOUT_MS }, async () => {
     await withFake(["furnace:inspect"], async (boot, fake) => {
       // frn-atm-2 is seen first in the first read, not in the second and again in the third: first-seen order is 1, 2, 3, while
       // the order the reads last returned the refs in is 1, 3, 2.
@@ -523,7 +525,7 @@ describe("furnace_observe reply (wb-752.13)", () => {
       fake.play(furnaceMissing());
       const markStale = vi.spyOn(ObservationProjection.prototype, "markStale");
       const failed = parse(textOfResult(await boot.call({ runId: RUN_ID })));
-      expect(markStale.mock.calls.map(([input]) => staleCallOf(input)), "the Run's ref, then each Attempt ref in first-seen order, each under the call's scope").toStrictEqual([
+      expect(markStale.mock.calls.map(([input]) => staleCallOf(input)), "the Run's ref, then each Attempt ref in first-seen order across reads, each under the call's scope").toStrictEqual([
         `${boot.workspace}|furnace:run:${RUN_ID}:${boot.workspace}`,
         ...["frn-atm-1", "frn-atm-2", "frn-atm-3"].map(id => `${boot.workspace}|furnace:attempt:${id}:${boot.workspace}`),
       ]);
@@ -544,7 +546,7 @@ describe("furnace_observe reply (wb-752.13)", () => {
     const { projection } = await viewed(run);
     const capped = new FurnaceObservedAttempts(2);
     capped.record(RUN_ID, ["frn-atm-1", "frn-atm-2", "frn-atm-3"].map(attemptRef));
-    expect(capped.refs(RUN_ID).map(ref => ref.id), "past its cap the recorder forgot the oldest ref").toStrictEqual(["frn-atm-2", "frn-atm-3"]);
+    expect(capped.refs(RUN_ID).map(ref => ref.id), "past its cap the recorder forgot frn-atm-1").toStrictEqual(["frn-atm-2", "frn-atm-3"]);
     const failing = new FurnaceObserver(memoryFurnace(run, () => Object.assign(new Error("private native detail"), { code: "run_not_found" })), { workspaceRoot: WORKSPACE, runId: RUN_ID, scope: SCOPE, limits: LIMITS, traceRun: true });
     const error = await failing.snapshot().then(() => undefined, (rejected: unknown) => rejected);
     markedStale(projection, capped);
